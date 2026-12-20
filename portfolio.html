@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Name | Portfolio</title>
+  <style>
+    /* ---------- Theme: change these colours to restyle the whole site ---------- */
+    :root {
+      --bg: #0f172a;
+      --bg-alt: #131d35;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    a { color: var(--accent); }
+
+    /* ---------- Navigation ---------- */
+    nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; padding: 12px 16px; background: rgba(15, 23, 42, 0.95); }
+    nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+    nav a:hover, nav a.active { color: var(--accent); }
+
+    /* ---------- Layout ---------- */
+    section { min-height: 80vh; padding: 80px 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; scroll-margin-top: 48px; }
+    section:nth-of-type(even) { background: var(--bg-alt); }
+    .container { width: 100%; max-width: 900px; text-align: center; }
+    h1 { font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.2; }
+    h2 { font-size: 2rem; margin-bottom: 32px; color: var(--accent); }
+    .muted { color: var(--muted); }
+
+    #welcome { min-height: 100vh; }
+    #welcome p { margin: 16px 0 32px; }
+
+    .btn { display: inline-block; padding: 12px 36px; border: 2px solid var(--accent); border-radius: 30px; background: var(--accent); color: var(--bg); font-size: 1rem; font-weight: 600; text-decoration: none; cursor: pointer; transition: transform 0.2s; }
+    .btn:hover { transform: translateY(-3px); }
+
+    /* ---------- Photo ---------- */
+    .photo { width: 180px; height: 180px; margin: 0 auto 24px; border-radius: 50%; border: 4px solid var(--accent); background: var(--card); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--muted); }
+    .photo img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* ---------- Cards and tags ---------- */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; text-align: left; }
+    .card { background: var(--card); border-radius: 14px; padding: 24px; }
+    .card h3 { margin-bottom: 8px; }
+    .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; list-style: none; }
+    .tags li { background: var(--card); border: 1px solid var(--accent); border-radius: 20px; padding: 8px 20px; }
+    .list { list-style: none; text-align: left; display: grid; gap: 14px; }
+
+    /* ---------- Scroll animation (only applied when JavaScript runs) ---------- */
+    .js .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s, transform 0.6s; }
+    .js .reveal.visible { opacity: 1; transform: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .js .reveal { opacity: 1; transform: none; transition: none; }
+    }
+    /* ---------- Soft aurora theme ---------- */
+    :root { --bg: #08080b; --bg-alt: #08080b; --card: rgba(255, 255, 255, 0.05); --text: #f4f4f5; --muted: #b3b3c0; --accent: #a78bfa; --rose: #f0a6ca; --sky: #8ecbff; }
+    nav { background: rgba(8, 8, 11, 0.92); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+
+    /* Faint colour in the corners of the black background */
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(circle at 10% 15%, rgba(139, 92, 246, 0.28), transparent 45%),
+                  radial-gradient(circle at 90% 45%, rgba(236, 120, 180, 0.18), transparent 45%),
+                  radial-gradient(circle at 30% 95%, rgba(70, 150, 255, 0.20), transparent 45%); }
+    section:nth-of-type(even) { background: transparent; }
+
+    h1 { background: linear-gradient(90deg, #c4b5fd, #f0a6ca, #8ecbff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h2 { color: var(--text); }
+    h2::after { content: ""; display: block; width: 56px; height: 3px; margin: 10px auto 0; border-radius: 3px; background: linear-gradient(90deg, #a78bfa, #f0a6ca, #8ecbff); }
+
+    /* Each card in a row gets its own gentle colour */
+    .card { border: 1px solid rgba(255, 255, 255, 0.1); }
+    .card h3 { color: var(--accent); }
+    .card:nth-child(3n+2) h3 { color: var(--rose); }
+    .card:nth-child(3n) h3 { color: var(--sky); }
+    .tags li { border-color: var(--accent); }
+    .tags li:nth-child(3n+2) { border-color: var(--rose); }
+    .tags li:nth-child(3n) { border-color: var(--sky); }
+
+    a, nav a:hover, nav a.active { color: var(--sky); }
+    .btn { border: none; background: linear-gradient(90deg, #c4b5fd, #f0a6ca); color: #08080b; }
+
+    /* Photo on the left, name and description on the right */
+    .intro { display: flex; align-items: center; gap: 48px; text-align: left; }
+    .intro .photo { flex-shrink: 0; width: 260px; height: 260px; margin: 0; border: 4px solid transparent;
+      background: linear-gradient(#121218, #121218) padding-box, linear-gradient(135deg, #a78bfa, #f0a6ca, #8ecbff) border-box; }
+    @media (max-width: 650px) { .intro { flex-direction: column; text-align: center; } }
+	.achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.achievement-card {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 17px;
+    padding: 22px 15px;
+    transition: 0.3s ease;
+}
+
+.achievement-card:hover {
+    transform: translateY(-5px);
+    background: rgba(167, 139, 250, 0.12);
+    border-color: #a78bfa;
+}
+
+.achievement-number {
+    display: block;
+    font-size: 24px;
+    font-weight: bold;
+    color: #a78bfa;
+    margin-bottom: 12px;
+}
+
+.achievement-card:nth-child(2) .achievement-number,
+.achievement-card:nth-child(5) .achievement-number {
+    color: #f0a6ca;
+}
+
+.achievement-card:nth-child(3) .achievement-number {
+    color: #8ecbff;
+}
+
+.achievement-card:nth-child(4) .achievement-number {
+    color: #a7e8c5;
+}
+
+.achievement-card h3 {
+    font-size: 19px;
+    margin-bottom: 8px;
+    color: #f4f4f5;
+}
+
+.achievement-card p {
+    color: #b3b3c0;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Mobile view */
+@media (max-width: 600px) {
+    .achievements-grid {
+        grid-template-columns: 1fr;
+    }
+}
+  </style>
+</head>
+<body>
+
+  <!-- WELCOME SCREEN -->
+  <section id="welcome">
+    <div class="container">
+      <h1>Welcome to My Portfolio</h1>
+      <a class="btn" href="#introduction">Next ↓</a>
+    </div>
+  </section>
+
+  <nav aria-label="Sections">
+    <a href="#introduction">Introduction</a>
+    <a href="#about">About Me</a>
+    <a href="#skills">Skills</a>
+    <a href="#projects">Projects</a>
+    <a href="#achievements">Achievements</a>
+    <a href="#education">Education</a>
+    <a href="#resume">Resume</a>
+    <a href="#contact">Contact</a>
+  </nav>
+
+  <main>
+    <section id="introduction">
+    <div class="container intro reveal">
+
+        <div class="photo">
+            <img src="C:\portfolio\piccc.jpeg" alt="My photo">
+        </div>
+
+        <div class="intro-content">
+            <h1>N. Sahasra</h1>
+
+            <p class="muted">
+                I am a 3rd year Data Science student
+                who enjoys turning data into useful
+                insights. I am looking for an internship
+                where I can learn and contribute.
+            </p>
+        </div>
+
+    </div>
+</section>
+    <!-- 2. ABOUT ME -->
+    <section id="about">
+      <div class="container reveal">
+        <h2>About Me</h2>
+        <div class="grid">
+          <div class="card"><h3>Education</h3><p>Currently studying Data Science at Raghu Engineering College.</p></div>
+          <div class="card"><h3>Interests</h3><p>Data analysis, machine learning ,Research.</p></div>
+          <div class="card"><h3>Career Goals</h3><p>To start as a Data Scientist intern and grow into High paied Data Scientist.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SKILLS (keep only the ones you can explain in an interview) -->
+    <section id="skills">
+      <div class="container reveal">
+        <h2>Skills</h2>
+        <ul class="tags">
+          <li>Python</li>
+          <li>SQL</li>
+          <li>Excel</li>
+          <li>Pandas</li>
+          <li>NumPy</li>
+          <li>Machine Learning</li>
+          <li>Matplotlib</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. PROJECTS (replace with projects you have actually built) -->
+    
+<section id="projects">
+  <div class="container reveal">
+    <h2>Projects</h2>
+    <div class="grid">
+
+      <!-- Project 1: Calorie Counter -->
+      <article class="card">
+        <h3>Calorie Counter & Daily Tracker</h3>
+        <p>
+          <strong>Problem:</strong>
+          Tracking daily calorie intake, calories burned
+          and estimated calorie requirements manually
+          can be difficult.
+        </p>
+        <p>
+          <strong>What I did:</strong>
+          Developed a Python-based daily calorie tracker
+          using object-oriented programming. Implemented
+          calorie intake and burn tracking, BMR calculation
+          using age, gender, weight and height, activity
+          levels and daily health tips.
+        </p>
+        <p>
+          <strong>Result:</strong>
+          Created a console-based application that
+          calculates estimated daily calorie requirements
+          and tracks calorie intake and expenditure.
+        </p>
+        <p class="muted">
+          <strong>Tools: Python, OOP, Random, Datetime</strong>
+        </p>
+        <a href="https://github.com/sahasrapng/Mini-Projects/blob/master/calorie.py">
+          View code
+        </a>
+      </article>
+
+      <!-- Project 2: Moon Dater -->
+      <article class="card">
+        <h3>Moon Dater – Lunar Phase Calculator</h3>
+        <p>
+          <strong>Problem:</strong>
+          Identifying the moon's phase and illumination
+          percentage for a particular date.
+        </p>
+        <p>
+          <strong>What I did:</strong>
+          Developed a Python program that calculates
+          lunar phases based on a given date using
+          Julian Day calculations and mathematical
+          operations. Classified the moon into eight
+          phases.
+        </p>
+        <p>
+          <strong>Result:</strong>
+          Built a date-based lunar phase calculator
+          that displays the moon phase and estimated
+          illumination percentage.
+        </p>
+        <p class="muted">
+          <strong>Tools: Python, Math, Datetime</strong>
+        </p>
+        <a href="https://github.com/sahasrapng/Mini-Projects/blob/master/Moon.py">
+          View code
+        </a>
+      </article>
+
+    </div>
+  </div>
+</section>
+  <section id="achievements">
+  <div class="container reveal">
+
+    <h2>Achievements & Activities</h2>
+
+    <div class="achievements-grid">
+
+      <div class="achievement-card">
+        <span class="achievement-number">01</span>
+        <h3>Leadership</h3>
+        <p>ARTS club president and grid club lead </p>
+      </div>
+
+      
+
+      <div class="achievement-card">
+        <span class="achievement-number">02</span>
+        <h3>Workshops</h3>
+        <p>Learning & participation in kalakruthi and hackathons</p>
+      </div>
+
+      <div class="achievement-card">
+        <span class="achievement-number">03</span>
+        <h3>Technical Activities</h3>
+        <p>Mini projects & technical events conducted</p>
+      </div>
+
+      <div class="achievement-card">
+        <span class="achievement-number">04</span>
+        <h3>Extracurricular</h3>
+        <p>organised college cultural activities in fest</p>
+      </div>
+
+  </div>
+</section>
+
+<section id="education">
+  <div class="container reveal">
+    <h2>Education</h2>
+
+    <div class="card">
+      <h3>Raghu Engineering College</h3>
+      <p>Degree: B.Tech</p>
+      <p>Branch: CSE – Data Science</p>
+      <p>CGPA: 8.5 / 10</p>
+      <p class="muted">2024 – 2028</p>
+    </div>
+
+    <div class="card">
+      <h3>Intermediate (Class XII)</h3>
+      <p><strong>College:</strong> Ascent Junior College</p>
+      <p><strong>Stream:</strong> MPC</p>
+      <p><strong>Percentage:</strong> 91.8%</p>
+      <p><strong>Duration:</strong> 2022 – 2024</p>
+    </div>
+  </div>
+</section>
+    <section id="resume">
+      <div class="container reveal">
+        <h2>Resume</h2>
+        <p class="muted">Here is my resume.</p><br>
+        <a class="btn" href="C:\Users\DELL\Downloads\Resume.pdf" download >OPEN PDF</a>
+      </div>
+    </section>
+    <section id="contact">
+      <div class="container reveal">
+        <h2>Contact</h2>
+        <div class="grid">
+          <div class="card"><h3>Email</h3><a href="mailto:Sahasra001n@example.com">Sahasra001n@gmail.com</a></div>
+          <div class="card"><h3>LinkedIn</h3><a href="https://www.linkedin.com/in/namburusahasra/">Sahasra Namburu</a></div>
+          <div class="card"><h3>GitHub</h3><a href="https://github.com/sahasrapng?tab=repositories">Respositories</a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    if ("IntersectionObserver" in window) {
+      document.documentElement.classList.add("js");
+      const revealer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add("visible");
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll(".reveal").forEach((el) => revealer.observe(el));
+      const links = document.querySelectorAll("nav a");
+      const spy = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          links.forEach((link) =>
+            link.classList.toggle("active", link.hash === "#" + entry.target.id));
+        });
+      }, { rootMargin: "-50% 0px -50% 0px" });
+      document.querySelectorAll("main section").forEach((el) => spy.observe(el));
+    }
+  </script>
+</body>
+</html>

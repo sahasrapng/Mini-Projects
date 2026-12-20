@@ -1,0 +1,283 @@
+<title>Personal expense analysis</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: black page. Header with four high/low tiles, then a two-column band: bar chart left, month-or-all detail right, then a ranked category list. Amber marks highest, cyan marks lowest and the selection. */
+:root {
+  --bg: #000000;
+  --surface: #0c0c0c;
+  --fg: #f4f4f2;
+  --muted: #8d8d88;
+  --line: #222222;
+  --high: #ffb21a;
+  --low: #1fd5f9;
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-num: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 56px;
+  display: flex; flex-direction: column; gap: 36px;
+}
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.12; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: 1.4rem; font-weight: 700; }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 0 0 12px; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.lead { max-width: 62ch; color: var(--muted); margin: 14px 0 0; font-size: 1.05rem; }
+.lead b { color: var(--fg); font-weight: 600; }
+.tag { display: inline-block; font-size: 0.75rem; padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); margin-top: 16px; }
+.hi { color: var(--high); }
+.lo { color: var(--low); }
+
+/* High / low tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tile .k { font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.tile .nm { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; }
+.tile .v { font-size: 1.55rem; font-weight: 500; }
+.tile .s { color: var(--muted); font-size: 0.88rem; }
+.tile.h { border-color: color-mix(in srgb, var(--high) 55%, var(--line)); }
+.tile.l { border-color: color-mix(in srgb, var(--low) 55%, var(--line)); }
+.tile.a { border-color: var(--fg); background: #151515; }
+.tile.a .k { color: var(--fg); }
+
+/* Two-column band */
+.band { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .band { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 22px; min-width: 0; }
+.ptitle { font-size: 1rem; font-weight: 600; margin: 0 0 4px; }
+.psub { color: var(--muted); font-size: 0.9rem; margin: 0 0 16px; }
+
+.plot { position: relative; height: 280px; border-bottom: 1px solid var(--line); margin-top: 6px; }
+.avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--muted); pointer-events: none; z-index: 2; }
+.avg span { position: absolute; right: 0; top: -22px; font-size: 0.74rem; color: var(--muted); background: var(--surface); padding: 0 4px; }
+.cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(11, 1fr); gap: clamp(4px, 1.4vw, 12px); }
+.col { appearance: none; background: transparent; border: 0; padding: 0; margin: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; height: 100%; font: inherit; color: inherit; }
+.col .val { font-size: 0.66rem; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
+.col .bar { width: 100%; background: var(--low); opacity: 0.28; border-radius: 3px 3px 0 0; transition: opacity 0.15s; }
+.col:hover .bar { opacity: 0.6; }
+.col.is-high .bar { background: var(--high); opacity: 0.55; }
+.col.is-high .val, .col.is-low .val { font-weight: 600; }
+.col.is-high .val { color: var(--high); }
+.col.is-low .val { color: var(--low); }
+.col[aria-pressed="true"] .bar { opacity: 1; }
+.col[aria-pressed="true"] .val { color: var(--fg); }
+.col:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 3px; }
+.months { display: grid; grid-template-columns: repeat(11, 1fr); gap: clamp(4px, 1.4vw, 12px); margin-top: 8px; }
+.months span { text-align: center; font-size: 0.78rem; color: var(--muted); }
+.months span.on { color: var(--fg); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; font-size: 0.82rem; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 7px; }
+
+/* Detail panel */
+.switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.chip { appearance: none; font: inherit; font-size: 0.85rem; background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip:focus-visible { outline: 2px solid var(--low); outline-offset: 2px; }
+.d-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+.d-name { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; }
+.d-total { font-size: 1.6rem; font-weight: 500; color: var(--low); }
+.d-note { color: var(--muted); font-size: 0.9rem; margin: 2px 0 16px; min-height: 1.4em; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: 7.6rem 1fr 5.6rem; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.row .nm { font-size: 0.92rem; }
+.row .tr { height: 8px; background: #1a1a1a; border-radius: 3px; overflow: hidden; }
+.row .fl { display: block; height: 100%; background: var(--low); border-radius: 3px; }
+.row.max .fl { background: var(--high); }
+.row .amt { text-align: right; font-size: 0.92rem; }
+@media (max-width: 480px) { .row { grid-template-columns: 1fr auto; } .row .tr { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Category ranking */
+.ranks { list-style: none; margin: 0; padding: 0; }
+.rank { display: grid; grid-template-columns: 11rem 1fr 6.5rem 4rem; gap: 6px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.rank:first-child { padding-top: 0; }
+.rank:last-child { border-bottom: 0; padding-bottom: 0; }
+.rank .nm { font-weight: 500; }
+.rank .tr { height: 10px; background: #1a1a1a; border-radius: 3px; overflow: hidden; }
+.rank .fl { display: block; height: 100%; background: var(--low); opacity: 0.45; border-radius: 3px; }
+.rank.first .fl { background: var(--high); opacity: 1; }
+.rank.last .fl { background: var(--low); opacity: 1; }
+.rank .amt, .rank .pct { text-align: right; }
+.rank .pct { color: var(--muted); font-size: 0.9rem; }
+.badge { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; margin-left: 8px; }
+@media (max-width: 560px) {
+  .rank { grid-template-columns: 1fr auto auto; }
+  .rank .tr { grid-column: 1 / -1; grid-row: 2; }
+}
+.foot { color: var(--muted); font-size: 0.85rem; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .col .bar { transition: none; } }
+</style>
+
+<main class="wrap">
+  <header>
+    <p class="eyebrow">Personal expense analysis · Jan to Nov 2026</p>
+    <h1>Where my money went this year</h1>
+    <p class="lead" id="lead"></p>
+    <span class="tag">Sample figures in rupees. Replace with your own.</span>
+  </header>
+
+  <section aria-labelledby="m-h" style="display:flex;flex-direction:column;gap:16px">
+    <h2 id="m-h">Monthly spending</h2>
+    <div class="band">
+      <div class="panel">
+        <p class="ptitle" id="chart-title"></p>
+        <p class="psub">Tap or hover a month to see it on the right.</p>
+        <div class="plot">
+          <div class="avg" id="avg"><span id="avg-label"></span></div>
+          <div class="cols" id="cols" role="group" aria-label="Monthly total spending"></div>
+        </div>
+        <div class="months" id="months" aria-hidden="true"></div>
+        <div class="legend">
+          <span><i style="background:var(--high)"></i>Highest month</span>
+          <span><i style="background:var(--low)"></i>Selected, and lowest month</span>
+        </div>
+      </div>
+
+      <div class="panel" aria-live="polite">
+        <div class="switch" id="switch"></div>
+        <div class="d-top">
+          <span class="d-name" id="d-name"></span>
+          <span class="d-total num" id="d-total"></span>
+        </div>
+        <p class="d-note" id="d-note"></p>
+        <ul class="rows" id="d-rows"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="c-h" style="display:flex;flex-direction:column;gap:16px">
+    <h2 id="c-h">Spending by category</h2>
+    <div class="panel">
+      <p class="psub">January to November, ranked from highest to lowest.</p>
+      <ol class="ranks" id="ranks"></ol>
+    </div>
+    <p class="foot" id="foot"></p>
+  </section>
+
+  <section aria-labelledby="s-h" style="display:flex;flex-direction:column;gap:16px">
+    <h2 id="s-h">Highest, lowest and average</h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var CATS = [['rent','Rent'],['food','Food'],['shopping','Shopping'],['bills','Bills and utilities'],['transport','Transport'],['fun','Entertainment']];
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November'];
+  var DATA = [
+    { m:'Jan', rent:8000, food:4200, transport:1500, shopping:2500, bills:1800, fun:1000 },
+    { m:'Feb', rent:8000, food:4000, transport:1400, shopping:1800, bills:1800, fun:900 },
+    { m:'Mar', rent:8000, food:4400, transport:1600, shopping:3200, bills:1900, fun:1200 },
+    { m:'Apr', rent:8000, food:4300, transport:1500, shopping:2200, bills:1800, fun:1100 },
+    { m:'May', rent:8000, food:4600, transport:1700, shopping:2800, bills:2000, fun:1500 },
+    { m:'Jun', rent:8000, food:4500, transport:1600, shopping:2000, bills:2100, fun:1300 },
+    { m:'Jul', rent:8000, food:4700, transport:1800, shopping:3500, bills:2200, fun:1600 },
+    { m:'Aug', rent:8000, food:4400, transport:1500, shopping:2400, bills:2100, fun:1200 },
+    { m:'Sep', rent:8000, food:4600, transport:1700, shopping:2600, bills:2000, fun:1400 },
+    { m:'Oct', rent:8000, food:5200, transport:1900, shopping:6800, bills:2300, fun:2000 },
+    { m:'Nov', rent:8000, food:4800, transport:1800, shopping:4200, bills:2200, fun:1500 }
+  ];
+  function inr(v) { return '₹' + Math.round(v).toLocaleString('en-IN'); }
+  function $(id) { return document.getElementById(id); }
+
+  DATA.forEach(function (r, i) {
+    r.full = MONTHS[i];
+    r.total = CATS.reduce(function (s, c) { return s + r[c[0]]; }, 0);
+  });
+  var grand = DATA.reduce(function (s, r) { return s + r.total; }, 0);
+  var avg = grand / DATA.length;
+  var hiM = DATA.reduce(function (a, b) { return b.total > a.total ? b : a; });
+  var loM = DATA.reduce(function (a, b) { return b.total < a.total ? b : a; });
+  var cats = CATS.map(function (c) {
+    var t = DATA.reduce(function (s, r) { return s + r[c[0]]; }, 0);
+    return { key: c[0], name: c[1], total: t, share: t / grand * 100 };
+  }).sort(function (a, b) { return b.total - a.total; });
+  var hiC = cats[0], loC = cats[cats.length - 1];
+
+  $('lead').innerHTML = 'I spent <b class="num">' + inr(grand) + '</b> across ' + DATA.length + ' months. Tap a month to see where it went.';
+
+  $('tiles').innerHTML =
+    '<div class="tile h"><span class="k">Highest month</span><span class="nm hi">' + hiM.full + '</span><span class="v num">' + inr(hiM.total) + '</span><span class="s">' + inr(hiM.total - avg) + ' above average</span></div>' +
+    '<div class="tile l"><span class="k">Lowest month</span><span class="nm lo">' + loM.full + '</span><span class="v num">' + inr(loM.total) + '</span><span class="s">' + inr(avg - loM.total) + ' below average</span></div>' +
+    '<div class="tile h"><span class="k">Highest category</span><span class="nm hi">' + hiC.name + '</span><span class="v num">' + inr(hiC.total) + '</span><span class="s">' + hiC.share.toFixed(1) + '% of all spending</span></div>' +
+    '<div class="tile l"><span class="k">Lowest category</span><span class="nm lo">' + loC.name + '</span><span class="v num">' + inr(loC.total) + '</span><span class="s">' + loC.share.toFixed(1) + '% of all spending</span></div>' +
+    '<div class="tile a"><span class="k">Monthly average</span><span class="nm">All months</span><span class="v num">' + inr(avg) + '</span><span class="s">' + inr(grand) + ' over ' + DATA.length + ' months</span></div>';
+
+  $('chart-title').textContent = hiM.full + ' cost the most at ' + inr(hiM.total) + ' and ' + loM.full + ' the least at ' + inr(loM.total);
+  var top = hiM.total * 1.08;
+  $('avg').style.bottom = (avg / top * 100) + '%';
+  $('avg-label').textContent = 'Average ' + inr(avg);
+
+  var cols = $('cols'), mon = $('months'), btns = [], labs = [];
+  DATA.forEach(function (r, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'col' + (r === hiM ? ' is-high' : '') + (r === loM ? ' is-low' : '');
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', r.full + ': ' + inr(r.total));
+    b.title = r.full + ': ' + inr(r.total);
+    var v = document.createElement('span');
+    v.className = 'val num';
+    v.textContent = Math.round(r.total / 100) / 10 + 'k';
+    var bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = 'calc((100% - 20px) * ' + (r.total / top) + ')';
+    b.appendChild(v); b.appendChild(bar);
+    b.addEventListener('click', function () { select(i); });
+    b.addEventListener('mouseenter', function () { select(i); });
+    b.addEventListener('focus', function () { select(i); });
+    cols.appendChild(b); btns.push(b);
+    var s = document.createElement('span'); s.textContent = r.m; mon.appendChild(s); labs.push(s);
+  });
+
+  var sw = $('switch'), allChip = document.createElement('button');
+  allChip.type = 'button'; allChip.className = 'chip'; allChip.textContent = 'All months';
+  allChip.setAttribute('aria-pressed', 'false');
+  allChip.addEventListener('click', function () { select(-1); });
+  var oneChip = document.createElement('button');
+  oneChip.type = 'button'; oneChip.className = 'chip'; oneChip.textContent = 'One month';
+  oneChip.setAttribute('aria-pressed', 'true');
+  oneChip.addEventListener('click', function () { select(DATA.indexOf(hiM)); });
+  sw.appendChild(oneChip); sw.appendChild(allChip);
+
+  function select(i) {
+    var all = i < 0, r = all ? null : DATA[i];
+    btns.forEach(function (b, j) { b.setAttribute('aria-pressed', all || j === i ? 'true' : 'false'); });
+    labs.forEach(function (s, j) { s.className = !all && j === i ? 'on' : ''; });
+    allChip.setAttribute('aria-pressed', all ? 'true' : 'false');
+    oneChip.setAttribute('aria-pressed', all ? 'false' : 'true');
+    var vals = CATS.map(function (c) {
+      return { name: c[1], v: all ? DATA.reduce(function (s, d) { return s + d[c[0]]; }, 0) : r[c[0]] };
+    });
+    var mx = Math.max.apply(null, vals.map(function (x) { return x.v; }));
+    var tot = all ? grand : r.total;
+    $('d-name').textContent = all ? 'All months, Jan to Nov' : r.full + ' 2026';
+    $('d-total').textContent = inr(tot);
+    if (all) {
+      $('d-note').textContent = 'Average ' + inr(avg) + ' a month. Highest ' + hiM.full + ', lowest ' + loM.full + '.';
+    } else {
+      var d = r.total - avg;
+      $('d-note').textContent = inr(Math.abs(d)) + (d >= 0 ? ' above' : ' below') + ' the monthly average of ' + inr(avg) + '.';
+    }
+    $('d-rows').innerHTML = vals.map(function (x) {
+      return '<li class="row' + (x.v === mx ? ' max' : '') + '"><span class="nm">' + x.name +
+        '</span><span class="tr"><span class="fl" style="width:' + (x.v / mx * 100) + '%"></span></span><span class="amt num">' + inr(x.v) + '</span></li>';
+    }).join('');
+  }
+  select(DATA.indexOf(hiM));
+
+  $('ranks').innerHTML = cats.map(function (c, i) {
+    var cls = i === 0 ? ' first' : (i === cats.length - 1 ? ' last' : '');
+    var badge = i === 0 ? '<span class="badge hi">Highest</span>' : (i === cats.length - 1 ? '<span class="badge lo">Lowest</span>' : '');
+    return '<li class="rank' + cls + '"><span class="nm">' + c.name + badge + '</span><span class="tr"><span class="fl" style="width:' + (c.total / hiC.total * 100) + '%"></span></span>' +
+      '<span class="amt num">' + inr(c.total) + '</span><span class="pct num">' + c.share.toFixed(1) + '%</span></li>';
+  }).join('');
+  $('foot').textContent = 'Rent is fixed, so ' + cats[1].name.toLowerCase() + ' (' + inr(cats[1].total) + ') is the largest spend that can change.';
+})();
+</script>
